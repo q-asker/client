@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
  * (로그인·로컬 백엔드·V18 조건이 채워진 시드 세트 필요 — mockai 프로파일 권장)
  *
  * 스모크(smoke.spec.ts)와 분리한다: 실 백엔드의
- *   `GET /problem-set/{id}/regeneration-condition` + `POST /generation`(SSE) 이 동작하고
+ *   `GET /problem-set/{id}/regeneration-condition` + `POST /generation` 이 동작하고
  * 유효한 액세스 토큰이 있어야 의미가 있으므로, 토큰이 없으면 SKIP 한다.
  *
  * 실행:
@@ -78,6 +78,9 @@ test.describe('006 이어풀기 — 같은 조건으로 이어서 더 풀기', (
     const cta = page.getByRole('button', { name: '이 조건으로 더 풀기' });
     await expect(cta).toBeVisible();
     await cta.click();
+    await page
+      .getByRole('button', { name: /이 조건으로 만들기|Create with these settings/ })
+      .click();
 
     // 진행 오버레이 노출(FR-004) — 생성이 매우 빠르면 놓칠 수 있어 실패로 보지 않는다.
     // 완료 시 곧바로 새 세트 풀이(/quiz/{newId})로 자동 진입한다.
@@ -89,7 +92,7 @@ test.describe('006 이어풀기 — 같은 조건으로 이어서 더 풀기', (
 
     // 새 세트 풀이 화면이 실제로 렌더될 때까지 대기 후 캡처 (풀이 진입 완결 확인)
     await page
-      .getByRole('button', { name: /다음|제출하기/ })
+      .getByRole('button', { name: /다음|제출하기|Next|Submit/ })
       .first()
       .waitFor({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');

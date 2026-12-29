@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { AxiosError } from 'axios';
 import axiosInstance from '#shared/api';
 import CustomToast from '#shared/toast';
 import Timer from '#shared/lib/timer';
@@ -115,7 +116,7 @@ interface QuizGenerationState {
   setProblemSetInfo: (info: ProblemSetInfo) => void;
   reset: () => void;
   resetStreamingState: () => void;
-  connectStream: (sessionId: string, callbacks?: StreamHandlerCallbacks) => Promise<void>;
+  resumeGeneration: (sessionId: string, callbacks?: GenerationCallbacks) => void;
   startGeneration: (params: StartGenerationParams) => Promise<void>;
   loadProblemSet: (problemSetId: string) => Promise<void>;
   generateQuestions: (params: GenerateQuestionsParams) => Promise<void>;
@@ -124,13 +125,15 @@ interface QuizGenerationState {
   resetGenerationForRecreate: () => void;
 }
 
-const baseUrl = import.meta.env.VITE_BASE_URL as string;
-
 // ── 모듈 레벨 변수 ──
 
 let generationTimer: Timer | null = null;
 let waitMessageTimer: ReturnType<typeof setTimeout> | null = null;
-let generationEventSource: EventSource | null = null;
+let generationPolling: AbortController | null = null;
+
+const POLL_INTERVAL_MS = 2000;
+const POLL_REQUEST_TIMEOUT_MS = 10_000;
+const MAX_POLL_FAILURES = 5;
 
 type SetState = (
   partial:
@@ -139,13 +142,9 @@ type SetState = (
 
 // ── 유틸 함수 ──
 
-const closeGenerationStream = (eventSource: EventSource | null = generationEventSource): void => {
-  if (eventSource) {
-    eventSource.close();
-  }
-  if (!eventSource || eventSource === generationEventSource) {
-    generationEventSource = null;
-  }
+const stopGenerationPolling = (): void => {
+  generationPolling?.abort();
+  generationPolling = null;
 };
 
 const resetWaitingForFirstQuizState = (
@@ -188,72 +187,86 @@ const startGenerationTimers = (set: SetState): void => {
   }, 5000);
 };
 
-const finalizeGeneration = (set: SetState, eventSource?: EventSource | null): void => {
-  closeGenerationStream(eventSource ?? null);
+const finalizeGeneration = (set: SetState): void => {
+  stopGenerationPolling();
   resetWaitingForFirstQuizState(set, { isStreaming: false });
 };
 
-interface StreamHandlerCallbacks {
+interface GenerationCallbacks {
   onError?: (error: unknown) => void;
   onSuccess?: () => void;
 }
 
-const attachGenerationStreamHandlers = (
-  eventSource: EventSource,
-  set: SetState,
-  { onError, onSuccess }: StreamHandlerCallbacks = {},
-): void => {
-  let reconnectAttempts = 0;
-  eventSource.addEventListener('created', (event: MessageEvent) => {
-    reconnectAttempts = 0;
-    const data = JSON.parse(event.data as string) as { problemSetId: string; quiz: Quiz[] };
-    const problemSetId = data.problemSetId;
-    set((state) => ({
-      problemSetId,
-      quizzes: [...state.quizzes, ...data.quiz],
-    }));
-  });
-  eventSource.addEventListener('complete', () => {
-    console.info('이벤트 스트림 완료');
-    onSuccess?.();
-    finalizeGeneration(set, eventSource);
-  });
-  eventSource.addEventListener('error-finish', (event: MessageEvent) => {
-    console.error('이벤트 스트림 중 에러 발생, 강제 종료:', event);
-    onError?.(event.data);
-    finalizeGeneration(set, eventSource);
-  });
-  eventSource.addEventListener('error', (event: Event) => {
-    // CLOSED는 브라우저가 재시도를 포기한 상태(429·5xx·CORS). error가 한 번만 발화하므로
-    // 카운터로는 잡히지 않는다 — 즉시 종료 처리해야 화면이 멈춘 채 남지 않는다.
-    if (eventSource.readyState === EventSource.CLOSED) {
-      console.error('스트림 연결 실패, 재시도 없이 종료:', event);
-      onError?.('서버와의 통신에 실패했어요');
-      finalizeGeneration(set, eventSource);
-      return;
-    }
-    console.error('이벤트 스트림 중 에러 발생, 재연결 시도 중:', event);
-    reconnectAttempts += 1;
-    if (reconnectAttempts >= 5) {
-      console.error('재연결 시도 횟수 초과, 스트림 종료');
-      onError?.('서버와의 통신에 실패했어요');
-      finalizeGeneration(set, eventSource);
-    }
-  });
+/** GET /generation/{sessionId} 응답 */
+interface GenerationProgress {
+  problemSetId: string;
+  generationStatus: 'GENERATING' | 'COMPLETED' | 'FAILED';
+  errorMessage: string | null;
+  quiz: Quiz[];
+}
+
+/** 진행 중인 폴링을 멈추고 새 생성 세션을 연다. 반환한 signal이 중단되면 그 세션은 더 이상 상태를 바꾸지 않는다. */
+const openGenerationSession = (set: SetState): AbortSignal => {
+  stopGenerationPolling();
+  generationPolling = new AbortController();
+  set({ quizzes: [], isStreaming: true });
+  return generationPolling.signal;
 };
 
-/** 기존 스트림을 닫고 sessionId로 새 SSE 스트림을 연다. 최초 생성과 재진입이 같은 경로를 쓴다. */
-const openGenerationStream = (
+/** 생성이 끝날 때까지 새로 만들어진 문항을 주기적으로 받아온다. 최초 생성과 재진입이 같은 경로를 쓴다. */
+const pollGeneration = async (
   sessionId: string,
+  signal: AbortSignal,
   set: SetState,
-  callbacks?: StreamHandlerCallbacks,
-): void => {
-  closeGenerationStream();
-  set({ isStreaming: true });
-  generationEventSource = new EventSource(`${baseUrl}/generation/${sessionId}/stream`, {
-    withCredentials: true,
-  });
-  attachGenerationStreamHandlers(generationEventSource, set, callbacks);
+  { onError, onSuccess }: GenerationCallbacks = {},
+): Promise<void> => {
+  let lastNumber = 0;
+  let failures = 0;
+
+  while (!signal.aborted) {
+    try {
+      const { data } = await axiosInstance.get<GenerationProgress>(`/generation/${sessionId}`, {
+        params: { after: lastNumber },
+        signal,
+        timeout: POLL_REQUEST_TIMEOUT_MS,
+        skipErrorToast: true,
+      });
+      if (signal.aborted) return;
+      failures = 0;
+
+      // problemSetId는 첫 문항과 함께 알린다 — 화면이 이 값으로 "생성 중"에서 "풀기 가능"으로 넘어간다.
+      if (data.quiz.length > 0) {
+        lastNumber = data.quiz[data.quiz.length - 1].number;
+        set((state) => ({
+          problemSetId: data.problemSetId,
+          quizzes: [...state.quizzes, ...data.quiz],
+        }));
+      }
+
+      if (data.generationStatus === 'COMPLETED') {
+        onSuccess?.();
+        finalizeGeneration(set);
+        return;
+      }
+      if (data.generationStatus === 'FAILED') {
+        onError?.(data.errorMessage);
+        finalizeGeneration(set);
+        return;
+      }
+    } catch (error: unknown) {
+      if (signal.aborted) return;
+      failures += 1;
+      const response = (error as AxiosError<{ message?: string }>).response;
+      const isTransient = !response || response.status === 429 || response.status >= 500;
+      if (!isTransient || failures >= MAX_POLL_FAILURES) {
+        console.error('생성 진행 상황 조회 실패, 폴링 종료:', error);
+        onError?.(response?.data?.message ?? '서버와의 통신에 실패했어요');
+        finalizeGeneration(set);
+        return;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
 };
 
 // ── Store ──
@@ -285,7 +298,7 @@ export const useQuizGenerationStore = create<QuizGenerationState>()(
       },
 
       reset: () => {
-        closeGenerationStream();
+        stopGenerationPolling();
         if (generationTimer) {
           generationTimer.reset();
           generationTimer = null;
@@ -308,7 +321,7 @@ export const useQuizGenerationStore = create<QuizGenerationState>()(
       },
 
       resetStreamingState: () => {
-        closeGenerationStream();
+        stopGenerationPolling();
         resetWaitingForFirstQuizState(set);
         set({
           quizzes: [],
@@ -316,8 +329,8 @@ export const useQuizGenerationStore = create<QuizGenerationState>()(
         });
       },
 
-      connectStream: async (sessionId: string, callbacks?: StreamHandlerCallbacks) => {
-        openGenerationStream(sessionId, set, callbacks);
+      resumeGeneration: (sessionId: string, callbacks?: GenerationCallbacks) => {
+        void pollGeneration(sessionId, openGenerationSession(set), set, callbacks);
       },
 
       startGeneration: async ({ requestData, onSuccess, onError }: StartGenerationParams) => {
@@ -329,18 +342,18 @@ export const useQuizGenerationStore = create<QuizGenerationState>()(
         });
 
         const sessionId = generateUUID();
-        openGenerationStream(sessionId, set, { onError, onSuccess });
+        const signal = openGenerationSession(set);
 
-        // 트리거가 스트림보다 먼저 처리돼도 유실은 없다 — 서버는 문항을 저장한 뒤 통지하고,
-        // 구독 시점에 emitter를 먼저 등록한 다음 그때까지의 생성분을 리플레이한다.
-        // 같은 sessionId 재-POST도 서버가 멱등 no-op으로 흡수한다.
+        // 서버는 세트를 저장한 뒤 응답하므로, 응답을 받은 다음 폴링을 시작하면 조회할 세트가 항상 있다.
         axiosInstance
           .post(`/generation`, { ...requestData, sessionId }, { skipErrorToast: true } as Record<
             string,
             unknown
           >)
+          .then(() => pollGeneration(sessionId, signal, set, { onError, onSuccess }))
           .catch((error: unknown) => {
-            finalizeGeneration(set, generationEventSource);
+            if (signal.aborted) return;
+            finalizeGeneration(set);
             onError?.(error);
           });
       },
@@ -392,7 +405,7 @@ export const useQuizGenerationStore = create<QuizGenerationState>()(
             },
             onSuccess: onSuccess ?? (() => {}),
             onError: (errorMessage: unknown) => {
-              // EventSource 에러는 인터셉터를 거치지 않으므로 직접 토스트 처리
+              // 생성 요청은 skipErrorToast로 보내므로 직접 토스트 처리
               const err = errorMessage as {
                 response?: { data?: { message?: string } };
                 message?: string;
@@ -420,12 +433,12 @@ export const useQuizGenerationStore = create<QuizGenerationState>()(
       },
 
       resetGenerationState: () => {
-        closeGenerationStream();
+        stopGenerationPolling();
         resetWaitingForFirstQuizState(set, { problemSetId: null });
       },
 
       resetGenerationForRecreate: () => {
-        closeGenerationStream();
+        stopGenerationPolling();
         resetWaitingForFirstQuizState(set, { problemSetId: null });
       },
     }),
