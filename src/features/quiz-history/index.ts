@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AxiosError } from 'axios';
 import axiosInstance from '#shared/api';
 import CustomToast from '#shared/toast';
 import { trackQuizHistoryEvents } from '#shared/lib/analytics';
@@ -370,23 +369,6 @@ export const useQuizHistory = ({
     navigate('/');
   };
 
-  // ── 폴더 오류 코드 → 사용자 메시지 ──
-  const folderErrorMessage = (error: unknown): string => {
-    const code = (error as AxiosError<{ code?: string }>)?.response?.data?.code;
-    switch (code) {
-      case 'FOLDER_LIMIT_EXCEEDED':
-        return t('폴더는 최대 100개까지 만들 수 있습니다.');
-      case 'FOLDER_NAME_INVALID':
-        return t('폴더 이름은 50자 이하여야 합니다.');
-      case 'FOLDER_NOT_FOUND':
-        return t('폴더를 찾을 수 없습니다.');
-      case 'QUIZ_HISTORY_NOT_FOUND':
-        return t('기록을 찾을 수 없습니다.');
-      default:
-        return t('요청을 처리하지 못했습니다.');
-    }
-  };
-
   /**
    * 목록과 폴더 카운트를 함께 다시 읽는다.
    * 오답 모아풀기는 현재 폴더에 문제집을 새로 만들어 넣으므로(확정 제품 결정 5),
@@ -423,8 +405,7 @@ export const useQuizHistory = ({
       setFolders((prev) => [...prev, { folderId: data.folderId, name: data.name, count: 0 }]);
       CustomToast.success(t('폴더가 생성되었습니다.'));
       return true;
-    } catch (error) {
-      CustomToast.error(folderErrorMessage(error));
+    } catch {
       return false;
     }
   };
@@ -450,10 +431,9 @@ export const useQuizHistory = ({
       await axiosInstance.patch(`/folders/${folderId}`, { name: trimmed });
       CustomToast.success(t('폴더 이름이 변경되었습니다.'));
       return true;
-    } catch (error) {
+    } catch {
       setFolders(prevFolders);
       setQuizHistory(prevHistory);
-      CustomToast.error(folderErrorMessage(error));
       return false;
     }
   };
@@ -480,7 +460,7 @@ export const useQuizHistory = ({
       await axiosInstance.delete(`/folders/${folderId}`);
       CustomToast.success(t('폴더가 삭제되었습니다.'));
       if (wasFiltered) await fetchPage(0, 'all');
-    } catch (error) {
+    } catch {
       setFolders(prevFolders);
       setQuizHistory(prevHistory);
       setUnclassifiedCount(prevUnclassified);
@@ -488,7 +468,6 @@ export const useQuizHistory = ({
         scopeRef.current = folderId;
         setSelectedScope(folderId);
       }
-      CustomToast.error(folderErrorMessage(error));
     }
   };
 
@@ -530,11 +509,10 @@ export const useQuizHistory = ({
     try {
       await axiosInstance.patch(`/history/${historyId}/folder`, { folderId });
       CustomToast.success(folderId ? t('폴더로 이동했습니다.') : t('미분류로 이동했습니다.'));
-    } catch (error) {
+    } catch {
       setQuizHistory(prevHistory);
       setFolders(prevFolders);
       setUnclassifiedCount(prevUnclassified);
-      CustomToast.error(folderErrorMessage(error));
     }
   };
 

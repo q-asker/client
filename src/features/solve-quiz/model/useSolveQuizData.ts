@@ -108,7 +108,7 @@ export const useSolveQuizData = ({
   const isMockBlank = searchParams.get('blank') === 'true';
   const isMockEssay = searchParams.get('essay') === 'true';
   const isMockRealBlank = searchParams.get('real_blank') === 'true';
-  const connectStream = useQuizGenerationStore((state) => state.connectStream);
+  const resumeGeneration = useQuizGenerationStore((state) => state.resumeGeneration);
   const setProblemSetInfo = useQuizGenerationStore((state) => state.setProblemSetInfo);
   const accessToken = useAuthStore((state) => state.accessToken);
 
@@ -220,7 +220,7 @@ export const useSolveQuizData = ({
             setLocalQuizzes(mergeWithProgress(typedQuizzes, savedProgress));
           }
           const sessionId = data.sessionId;
-          connectStream(sessionId, {
+          resumeGeneration(sessionId, {
             onError: (message: unknown) => CustomToast.error(String(message)),
           });
           setIsLoading(false);
@@ -231,7 +231,7 @@ export const useSolveQuizData = ({
       }
     };
     fetchQuiz();
-  }, [problemSetId, navigate, connectStream, setProblemSetInfo, isMock]);
+  }, [problemSetId, navigate, resumeGeneration, setProblemSetInfo, isMock]);
 
   useEffect(() => {
     if (!Array.isArray(quizzes) || quizzes.length === 0) {
