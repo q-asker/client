@@ -7,9 +7,9 @@ import { test, expect, type Page } from '@playwright/test';
  * 보이지 않고 서식대로 렌더되는지를 "문제 본문이 노출되는 화면"에서 검증한다(FR-001~004, SC-001~003).
  *
  * 시드 방식(자체 완결): 로컬 백엔드를 local,mock,mockai 프로파일로 띄우면, 이 스펙이 앱과 동일한
- * 생성 흐름(SSE 구독 → POST /generation)을 직접 태워 마크다운 대표 문항(GFM 표·blockquote·
+ * 생성 흐름(POST /generation → 진행 상황 폴링)을 직접 태워 마크다운 대표 문항(GFM 표·blockquote·
  * 코드펜스·인라인 `$...$`/블록 `$$...$$` 수식)이 담긴 세트를 결정론적으로 생성하고(@backend
- * MockAIServerAdapter, Gemini 불필요), SSE가 돌려준 encoded problemSetId로 화면을 검증한다.
+ * MockAIServerAdapter, Gemini 불필요), 폴링이 돌려준 encoded problemSetId로 화면을 검증한다.
  * 블록 수식이 display 모드(.katex-display)로 렌더되려면 `$$` 구분자가 각각 독립된 줄에 있어야
  * 한다(한 줄 `$$...$$`는 인라인 처리) — 픽스처가 이 형태를 포함한다.
  *
@@ -33,20 +33,18 @@ const PSID_OVERRIDE = process.env.E2E_MD_PSID ?? '';
 let sharedPsid = '';
 
 /**
- * 앱과 동일한 흐름(SSE 'created'/'complete' + POST /generation)으로 마크다운 세트를 생성하고
- * encoded problemSetId를 반환한다. 브라우저 컨텍스트에서 실행해 네이티브 EventSource를 쓴다
- * (스트림은 sessionId 기반, POST가 JWT를 싣는다 — 앱 startGeneration과 동일).
+ * 앱과 동일한 흐름(POST /generation → GET /generation/{sessionId} 폴링)으로 마크다운 세트를 생성하고
+ * encoded problemSetId를 반환한다. 브라우저 컨텍스트에서 실행해 앱과 같은 출처·CORS 조건을 쓴다.
  */
 async function generateMarkdownSet(page: Page): Promise<string> {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   return await page.evaluate(
-    ({ apiBase, token }) =>
-      new Promise<string>((resolve, reject) => {
-        const sessionId =
-          typeof crypto !== 'undefined' && 'randomUUID' in crypto
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
-        const body = {
+    async ({ apiBase, token }) => {
+      const sessionId = crypto.randomUUID();
+      const res = await fetch(`${apiBase}/generation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
           sessionId,
           uploadedUrl: 'mock://seed',
           title: 'MD E2E',
@@ -55,40 +53,21 @@ async function generateMarkdownSet(page: Page): Promise<string> {
           pageNumbers: [1],
           language: 'KO',
           customInstruction: '',
-        };
-        const es = new EventSource(`${apiBase}/generation/${sessionId}/stream`, {
-          withCredentials: true,
-        });
-        let psid = '';
-        const done = (fn: () => void) => {
-          es.close();
-          fn();
-        };
-        const timer = setTimeout(() => done(() => reject(new Error('SSE 타임아웃(30s)'))), 30_000);
-        es.addEventListener('created', (ev) => {
-          try {
-            const d = JSON.parse((ev as MessageEvent).data as string);
-            if (d.problemSetId) psid = d.problemSetId;
-          } catch {
-            /* 중간 이벤트 파싱 실패는 무시 */
-          }
-        });
-        es.addEventListener('complete', () => {
-          clearTimeout(timer);
-          done(() => (psid ? resolve(psid) : reject(new Error('problemSetId 미수신'))));
-        });
-        es.addEventListener('error-finish', (ev) => {
-          clearTimeout(timer);
-          done(() => reject(new Error(`생성 에러: ${(ev as MessageEvent).data}`)));
-        });
-        es.onopen = () => {
-          fetch(`${apiBase}/generation`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify(body),
-          }).catch((e) => done(() => reject(e)));
-        };
-      }),
+        }),
+      });
+      if (!res.ok) throw new Error(`생성 요청 실패: ${res.status}`);
+
+      const deadline = Date.now() + 30_000;
+      while (Date.now() < deadline) {
+        const progress = await (await fetch(`${apiBase}/generation/${sessionId}?after=0`)).json();
+        if (progress.generationStatus === 'COMPLETED') return progress.problemSetId as string;
+        if (progress.generationStatus === 'FAILED') {
+          throw new Error(`생성 에러: ${progress.errorMessage}`);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      throw new Error('생성 타임아웃(30s)');
+    },
     { apiBase: API_BASE, token: ACCESS_TOKEN },
   );
 }

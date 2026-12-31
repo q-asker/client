@@ -125,6 +125,9 @@ test.describe('007 US1 — REAL_BLANK 이어풀기 흐름 + 2회차 반복', () 
     const cta1 = page.getByRole('button', { name: /이 조건으로 더 풀기|Practice more/ });
     await expect(cta1).toBeVisible({ timeout: 20_000 });
     await cta1.click();
+    await page
+      .getByRole('button', { name: /이 조건으로 만들기|Create with these settings/ })
+      .click();
 
     await page.waitForURL(/\/quiz\/[^/]+$/, { timeout: 60_000 });
     const idB = page.url().split('/quiz/')[1];
@@ -141,6 +144,9 @@ test.describe('007 US1 — REAL_BLANK 이어풀기 흐름 + 2회차 반복', () 
     const cta2 = page.getByRole('button', { name: /이 조건으로 더 풀기|Practice more/ });
     await expect(cta2).toBeVisible({ timeout: 20_000 });
     await cta2.click();
+    await page
+      .getByRole('button', { name: /이 조건으로 만들기|Create with these settings/ })
+      .click();
 
     await page.waitForURL(/\/quiz\/[^/]+$/, { timeout: 60_000 });
     const idC = page.url().split('/quiz/')[1];
@@ -158,8 +164,8 @@ test.describe('007 US1 — REAL_BLANK 이어풀기 흐름 + 2회차 반복', () 
     page,
   }) => {
     await seed(page, PSID);
-    // SSE 스트림을 살짝 지연시켜 make-quiz "생성 중" 화면이 관측되게 한다(전용 오버레이 제거 검증).
-    await page.route('**/generation/*/stream', async (route) => {
+    // 생성 진행 폴링 응답을 살짝 지연시켜 make-quiz "생성 중" 화면이 관측되게 한다(전용 오버레이 제거 검증).
+    await page.route(/\/generation\/[^/?]+\?/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
     });
@@ -168,6 +174,9 @@ test.describe('007 US1 — REAL_BLANK 이어풀기 흐름 + 2회차 반복', () 
     const cta = page.getByRole('button', { name: /이 조건으로 더 풀기|Practice more/ });
     await expect(cta).toBeVisible({ timeout: 20_000 });
     await cta.click();
+    await page
+      .getByRole('button', { name: /이 조건으로 만들기|Create with these settings/ })
+      .click();
 
     // 최초 생성과 동일: make-quiz(/)로 이동해 기존 "문제 생성 중" 상태 화면이 노출된다.
     await page.waitForURL(/localhost:5173\/(en|ko)?$/, { timeout: 15_000 });
