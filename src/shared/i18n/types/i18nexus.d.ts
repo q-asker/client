@@ -144,8 +144,6 @@ declare type CommonKeys =
   | '2023년'
   | '2024년'
   | '20개'
-  | '7일 후 서버에서 자동 삭제'
-  | '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.'
   | '2단계: 퀴즈 옵션 설정'
   | '3. 객관식으로 개념을 응용해 보세요.'
   | '3. 보관 및 이용 기간'
@@ -158,6 +156,8 @@ declare type CommonKeys =
   | '6. 이용자 권리'
   | '6단계: 퀴즈 기록 관리'
   | '7. 문의처'
+  | '7일 후 서버에서 자동 삭제'
+  | '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.'
   | 'AI 기반 자동 퀴즈 생성'
   | 'AI 분석: '
   | 'AI 퀴즈 만들기 6단계 가이드'
@@ -220,7 +220,6 @@ declare type CommonKeys =
   | '기록 삭제:'
   | '기록 삭제에 실패했습니다.'
   | '기록을 불러오는데 실패했습니다.'
-  | '기록을 찾을 수 없습니다.'
   | '기록이 삭제되었습니다.'
   | '까지 자동으로 저장됩니다'
   | '꼭 읽어주세요: 주의사항'
@@ -419,7 +418,6 @@ declare type CommonKeys =
   | '완료율'
   | '완료일'
   | '완료한 퀴즈'
-  | '요청을 처리하지 못했습니다.'
   | '원칙적으로 제3자에게 제공하지 않습니다.'
   | '원하는 페이지를 지정하면 AI 퀴즈 생성시 더 좋은 퀴즈를 만들 수 있습니다.'
   | '위탁 시 관련 법령에 따라 관리·감독합니다.'
@@ -476,7 +474,6 @@ declare type CommonKeys =
   | '지원 형식: '
   | '지원하는 파일'
   | '지원하지 않는 파일 형식입니다'
-  | '현재 점검 중입니다'
   | '진행 현황'
   | '진행률'
   | '참조 자료'
@@ -535,7 +532,6 @@ declare type CommonKeys =
   | '폴더가 생성되었습니다.'
   | '폴더는 최대 100개까지 만들 수 있습니다.'
   | '폴더로 이동했습니다.'
-  | '폴더를 찾을 수 없습니다.'
   | '피드백 보내기'
   | '하락한다'
   | '학습 자료 파일'
@@ -549,6 +545,7 @@ declare type CommonKeys =
   | '해설이 없습니다.'
   | '현재 생성된 퀴즈가 사라집니다. 계속하시겠습니까?'
   | '현재 생성중입니다 조금만 더 기다려주세요!'
+  | '현재 점검 중입니다'
   | '현재는 pdf 파일만 지원합니다.'
   | '홈으로'
   | '확인';
@@ -592,7 +589,6 @@ declare type MakeQuizKeys =
   | '1. 빈칸 채우기로 핵심 개념을 정리하세요.'
   | '1단계: 파일 업로드'
   | '2. OX로 빠르게 개념을 점검하세요.'
-  | '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.'
   | '2단계: 퀴즈 옵션 설정'
   | '3. 객관식으로 개념을 응용해 보세요.'
   | '3단계: AI 문제 생성'
@@ -601,6 +597,7 @@ declare type MakeQuizKeys =
   | '5개, 10개, 15개, 20개, 25개, 30개 중 선택할 수 있습니다. 페이지 범위를 지정하면 특정 구간에 집중한 문제를 생성할 수 있습니다.'
   | '5단계: 결과 및 해설 확인'
   | '6단계: 퀴즈 기록 관리'
+  | '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.'
   | 'AI 분석: '
   | 'AI 퀴즈 만들기 6단계 가이드'
   | 'AI 퀴즈 생성'
@@ -911,7 +908,6 @@ declare type QuizHistoryKeys =
   | 'OX 퀴즈'
   | '{{types}} 문제집은 만들지 못했어요.'
   | '객관식'
-  | '기록을 찾을 수 없습니다.'
   | '내 퀴즈 기록'
   | '다시 풀기'
   | '다음 페이지'
@@ -946,7 +942,6 @@ declare type QuizHistoryKeys =
   | '완료율'
   | '완료일'
   | '완료한 퀴즈'
-  | '요청을 처리하지 못했습니다.'
   | '이 폴더를 삭제할까요? 안의 기록은 미분류로 이동합니다.'
   | '이 폴더에 기록이 없습니다.'
   | '이전 페이지'
@@ -981,8 +976,7 @@ declare type QuizHistoryKeys =
   | '폴더는 최대 100개까지 만들 수 있습니다.'
   | '폴더로 이동'
   | '폴더로 이동했습니다.'
-  | '폴더를 선택하면 그 폴더의 오답을 모을 수 있어요'
-  | '폴더를 찾을 수 없습니다.';
+  | '폴더를 선택하면 그 폴더의 오답을 모을 수 있어요';
 
 /** Interpolation variables for "quiz-history" namespace keys */
 declare type QuizHistoryKeyVariables = {
@@ -1399,8 +1393,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '2023년': string;
       readonly '2024년': string;
       readonly '20개': string;
-      readonly '7일 후 서버에서 자동 삭제': string;
-      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly '2단계: 퀴즈 옵션 설정': string;
       readonly '3. 객관식으로 개념을 응용해 보세요.': string;
       readonly '3. 보관 및 이용 기간': string;
@@ -1413,6 +1405,8 @@ export type I18nexusGeneratedTranslations = {
       readonly '6. 이용자 권리': string;
       readonly '6단계: 퀴즈 기록 관리': string;
       readonly '7. 문의처': string;
+      readonly '7일 후 서버에서 자동 삭제': string;
+      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly 'AI 기반 자동 퀴즈 생성': string;
       readonly 'AI 분석: ': string;
       readonly 'AI 퀴즈 만들기 6단계 가이드': string;
@@ -1475,7 +1469,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '기록 삭제:': string;
       readonly '기록 삭제에 실패했습니다.': string;
       readonly '기록을 불러오는데 실패했습니다.': string;
-      readonly '기록을 찾을 수 없습니다.': string;
       readonly '기록이 삭제되었습니다.': string;
       readonly '까지 자동으로 저장됩니다': string;
       readonly '꼭 읽어주세요: 주의사항': string;
@@ -1674,7 +1667,6 @@ export type I18nexusGeneratedTranslations = {
       readonly 완료율: string;
       readonly 완료일: string;
       readonly '완료한 퀴즈': string;
-      readonly '요청을 처리하지 못했습니다.': string;
       readonly '원칙적으로 제3자에게 제공하지 않습니다.': string;
       readonly '원하는 페이지를 지정하면 AI 퀴즈 생성시 더 좋은 퀴즈를 만들 수 있습니다.': string;
       readonly '위탁 시 관련 법령에 따라 관리·감독합니다.': string;
@@ -1731,7 +1723,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '지원 형식: ': string;
       readonly '지원하는 파일': string;
       readonly '지원하지 않는 파일 형식입니다': string;
-      readonly '현재 점검 중입니다': string;
       readonly '진행 현황': string;
       readonly 진행률: string;
       readonly '참조 자료': string;
@@ -1790,7 +1781,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '폴더가 생성되었습니다.': string;
       readonly '폴더는 최대 100개까지 만들 수 있습니다.': string;
       readonly '폴더로 이동했습니다.': string;
-      readonly '폴더를 찾을 수 없습니다.': string;
       readonly '피드백 보내기': string;
       readonly 하락한다: string;
       readonly '학습 자료 파일': string;
@@ -1804,6 +1794,7 @@ export type I18nexusGeneratedTranslations = {
       readonly '해설이 없습니다.': string;
       readonly '현재 생성된 퀴즈가 사라집니다. 계속하시겠습니까?': string;
       readonly '현재 생성중입니다 조금만 더 기다려주세요!': string;
+      readonly '현재 점검 중입니다': string;
       readonly '현재는 pdf 파일만 지원합니다.': string;
       readonly 홈으로: string;
       readonly 확인: string;
@@ -1818,8 +1809,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '2023년': string;
       readonly '2024년': string;
       readonly '20개': string;
-      readonly '7일 후 서버에서 자동 삭제': string;
-      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly '2단계: 퀴즈 옵션 설정': string;
       readonly '3. 객관식으로 개념을 응용해 보세요.': string;
       readonly '3. 보관 및 이용 기간': string;
@@ -1832,6 +1821,8 @@ export type I18nexusGeneratedTranslations = {
       readonly '6. 이용자 권리': string;
       readonly '6단계: 퀴즈 기록 관리': string;
       readonly '7. 문의처': string;
+      readonly '7일 후 서버에서 자동 삭제': string;
+      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly 'AI 기반 자동 퀴즈 생성': string;
       readonly 'AI 분석: ': string;
       readonly 'AI 퀴즈 만들기 6단계 가이드': string;
@@ -1894,7 +1885,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '기록 삭제:': string;
       readonly '기록 삭제에 실패했습니다.': string;
       readonly '기록을 불러오는데 실패했습니다.': string;
-      readonly '기록을 찾을 수 없습니다.': string;
       readonly '기록이 삭제되었습니다.': string;
       readonly '까지 자동으로 저장됩니다': string;
       readonly '꼭 읽어주세요: 주의사항': string;
@@ -2093,7 +2083,6 @@ export type I18nexusGeneratedTranslations = {
       readonly 완료율: string;
       readonly 완료일: string;
       readonly '완료한 퀴즈': string;
-      readonly '요청을 처리하지 못했습니다.': string;
       readonly '원칙적으로 제3자에게 제공하지 않습니다.': string;
       readonly '원하는 페이지를 지정하면 AI 퀴즈 생성시 더 좋은 퀴즈를 만들 수 있습니다.': string;
       readonly '위탁 시 관련 법령에 따라 관리·감독합니다.': string;
@@ -2150,7 +2139,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '지원 형식: ': string;
       readonly '지원하는 파일': string;
       readonly '지원하지 않는 파일 형식입니다': string;
-      readonly '현재 점검 중입니다': string;
       readonly '진행 현황': string;
       readonly 진행률: string;
       readonly '참조 자료': string;
@@ -2209,7 +2197,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '폴더가 생성되었습니다.': string;
       readonly '폴더는 최대 100개까지 만들 수 있습니다.': string;
       readonly '폴더로 이동했습니다.': string;
-      readonly '폴더를 찾을 수 없습니다.': string;
       readonly '피드백 보내기': string;
       readonly 하락한다: string;
       readonly '학습 자료 파일': string;
@@ -2223,6 +2210,7 @@ export type I18nexusGeneratedTranslations = {
       readonly '해설이 없습니다.': string;
       readonly '현재 생성된 퀴즈가 사라집니다. 계속하시겠습니까?': string;
       readonly '현재 생성중입니다 조금만 더 기다려주세요!': string;
+      readonly '현재 점검 중입니다': string;
       readonly '현재는 pdf 파일만 지원합니다.': string;
       readonly 홈으로: string;
       readonly 확인: string;
@@ -2293,7 +2281,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '1. 빈칸 채우기로 핵심 개념을 정리하세요.': string;
       readonly '1단계: 파일 업로드': string;
       readonly '2. OX로 빠르게 개념을 점검하세요.': string;
-      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly '2단계: 퀴즈 옵션 설정': string;
       readonly '3. 객관식으로 개념을 응용해 보세요.': string;
       readonly '3단계: AI 문제 생성': string;
@@ -2302,6 +2289,7 @@ export type I18nexusGeneratedTranslations = {
       readonly '5개, 10개, 15개, 20개, 25개, 30개 중 선택할 수 있습니다. 페이지 범위를 지정하면 특정 구간에 집중한 문제를 생성할 수 있습니다.': string;
       readonly '5단계: 결과 및 해설 확인': string;
       readonly '6단계: 퀴즈 기록 관리': string;
+      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly 'AI 분석: ': string;
       readonly 'AI 퀴즈 만들기 6단계 가이드': string;
       readonly 'AI 퀴즈 생성': string;
@@ -2484,7 +2472,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '1. 빈칸 채우기로 핵심 개념을 정리하세요.': string;
       readonly '1단계: 파일 업로드': string;
       readonly '2. OX로 빠르게 개념을 점검하세요.': string;
-      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly '2단계: 퀴즈 옵션 설정': string;
       readonly '3. 객관식으로 개념을 응용해 보세요.': string;
       readonly '3단계: AI 문제 생성': string;
@@ -2493,6 +2480,7 @@ export type I18nexusGeneratedTranslations = {
       readonly '5개, 10개, 15개, 20개, 25개, 30개 중 선택할 수 있습니다. 페이지 범위를 지정하면 특정 구간에 집중한 문제를 생성할 수 있습니다.': string;
       readonly '5단계: 결과 및 해설 확인': string;
       readonly '6단계: 퀴즈 기록 관리': string;
+      readonly '7일 후 자동 삭제되며 별도로 저장, 공유되지 않습니다.': string;
       readonly 'AI 분석: ': string;
       readonly 'AI 퀴즈 만들기 6단계 가이드': string;
       readonly 'AI 퀴즈 생성': string;
@@ -2939,7 +2927,6 @@ export type I18nexusGeneratedTranslations = {
       readonly 'OX 퀴즈': string;
       readonly '{{types}} 문제집은 만들지 못했어요.': string;
       readonly 객관식: string;
-      readonly '기록을 찾을 수 없습니다.': string;
       readonly '내 퀴즈 기록': string;
       readonly '다시 풀기': string;
       readonly '다음 페이지': string;
@@ -2974,7 +2961,6 @@ export type I18nexusGeneratedTranslations = {
       readonly 완료율: string;
       readonly 완료일: string;
       readonly '완료한 퀴즈': string;
-      readonly '요청을 처리하지 못했습니다.': string;
       readonly '이 폴더를 삭제할까요? 안의 기록은 미분류로 이동합니다.': string;
       readonly '이 폴더에 기록이 없습니다.': string;
       readonly '이전 페이지': string;
@@ -3010,13 +2996,11 @@ export type I18nexusGeneratedTranslations = {
       readonly '폴더로 이동': string;
       readonly '폴더로 이동했습니다.': string;
       readonly '폴더를 선택하면 그 폴더의 오답을 모을 수 있어요': string;
-      readonly '폴더를 찾을 수 없습니다.': string;
     };
     readonly ko: {
       readonly 'OX 퀴즈': string;
       readonly '{{types}} 문제집은 만들지 못했어요.': string;
       readonly 객관식: string;
-      readonly '기록을 찾을 수 없습니다.': string;
       readonly '내 퀴즈 기록': string;
       readonly '다시 풀기': string;
       readonly '다음 페이지': string;
@@ -3051,7 +3035,6 @@ export type I18nexusGeneratedTranslations = {
       readonly 완료율: string;
       readonly 완료일: string;
       readonly '완료한 퀴즈': string;
-      readonly '요청을 처리하지 못했습니다.': string;
       readonly '이 폴더를 삭제할까요? 안의 기록은 미분류로 이동합니다.': string;
       readonly '이 폴더에 기록이 없습니다.': string;
       readonly '이전 페이지': string;
@@ -3087,7 +3070,6 @@ export type I18nexusGeneratedTranslations = {
       readonly '폴더로 이동': string;
       readonly '폴더로 이동했습니다.': string;
       readonly '폴더를 선택하면 그 폴더의 오답을 모을 수 있어요': string;
-      readonly '폴더를 찾을 수 없습니다.': string;
     };
   };
   readonly 'quiz-history-detail': {
